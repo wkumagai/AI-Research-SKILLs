@@ -1,0 +1,8 @@
+# Large dataset and experiment output directories
+data/
+outputs/
+results/
+
+# Python cache
+__pycache__/
+*.py[cod]

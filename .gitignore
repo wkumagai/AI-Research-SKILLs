@@ -65,6 +65,9 @@ outputs/
 checkpoints/
 *.log
 
+# Logs (Claude Code conversation logs, etc.)
+logs/
+
 # Environment variables
 .env
 .env.local

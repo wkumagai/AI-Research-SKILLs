@@ -1,0 +1,183 @@
+# =============================================================================
+# DCSR v2 ベスト構成 (Best Configurations)
+# =============================================================================
+# 各実験でDCSR v2が最高精度を達成した際の構成を記録
+# Seed: 0 (preliminary, multi-seed validation pending)
+# =============================================================================
+
+# ── 共通設定 (全実験共通) ──────────────────────────────────────────────────────
+common: &common
+  model_name: vit_tiny_patch16_224
+  num_classes: 100
+  epochs: 30
+  batch_size: 128
+  optimizer: AdamW
+  lr: 0.001
+  weight_decay: 0.0001
+  scheduler: CosineAnnealingLR
+  seed: 0
+  num_workers: 4
+  val_split: 0.1
+
+# ── DCSR v2 ハイパーパラメータ (全実験共通) ────────────────────────────────────
+dcsr_v2_params: &dcsr_v2
+  use_dcsr_v2: true
+  dcsr_v2_loss_type: normalized_mse
+  dcsr_v2_gamma_shape: 0.2
+  dcsr_v2_gamma_decor: 0.1
+  dcsr_v2_use_dual: true
+  dcsr_v2_alpha_warmup: 1000
+  dcsr_v2_dim_buffer: 4
+  drop_path_rate: 0.0
+
+# =============================================================================
+# EXP-1: 少量ラベル学習効率 (Low-Data Label Efficiency)
+# =============================================================================
+exp1_lowdata:
+  description: "CIFAR-100, 各fractionでのラベル効率を検証"
+  dataset: cifar100
+
+  # ── 1% fraction ──
+  frac_1pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 0.01
+    best_val_acc: 6.60
+    delta_vs_next_best: "+0.42 vs DeCov (6.18)"
+    output_dir: results/exp1_lowdata/vit_tiny/1pct/dcsr_v2/seed_0
+
+  # ── 2% fraction ──
+  frac_2pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 0.02
+    best_val_acc: 10.94
+    delta_vs_next_best: "+1.64 vs DeCov/VCReg (9.30)"
+    output_dir: results/exp1_lowdata/vit_tiny/2pct/dcsr_v2/seed_0
+
+  # ── 5% fraction ──
+  frac_5pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 0.05
+    best_val_acc: 15.22
+    delta_vs_next_best: "+1.36 vs VCReg (13.86)"
+    output_dir: results/exp1_lowdata/vit_tiny/5pct/dcsr_v2/seed_0
+
+  # ── 10% fraction (最大ゲイン) ──
+  frac_10pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 0.10
+    best_val_acc: 21.80
+    delta_vs_next_best: "+3.44 vs VCReg (18.36)"
+    output_dir: results/exp1_lowdata/vit_tiny/10pct/dcsr_v2/seed_0
+
+  # ── 20% fraction ──
+  frac_20pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 0.20
+    best_val_acc: 30.02
+    delta_vs_next_best: "+3.82 vs DeCov (26.20)"
+    output_dir: results/exp1_lowdata/vit_tiny/20pct/dcsr_v2/seed_0
+
+  # ── 100% fraction (全データ) ──
+  frac_100pct:
+    <<: *common
+    <<: *dcsr_v2
+    data_fraction: 1.0
+    best_val_acc: 51.52
+    delta_vs_next_best: "+0.12 vs VCReg (51.40)"
+    output_dir: results/exp1_lowdata/vit_tiny/100pct/dcsr_v2/seed_0
+
+# =============================================================================
+# EXP-2: ロングテール不均衡 (Long-Tail Class Imbalance)
+# =============================================================================
+exp2_longtail:
+  description: "CIFAR-100-LT, 各imbalance factorでの不均衡ロバスト性を検証"
+  dataset: cifar100-lt
+
+  # ── IF=10 ──
+  imb_10:
+    <<: *common
+    <<: *dcsr_v2
+    imbalance_factor: 10
+    best_test_acc: 36.12
+    best_test_f1: 34.63
+    delta_vs_next_best_acc: "+2.80 vs DeCov (33.32)"
+    delta_vs_next_best_f1: "+2.36 vs DeCov (32.27)"
+    output_dir: results/exp2_longtail/vit_tiny/imb_10/dcsr_v2/seed_0
+
+  # ── IF=50 ──
+  imb_50:
+    <<: *common
+    <<: *dcsr_v2
+    imbalance_factor: 50
+    best_test_acc: 27.64
+    best_test_f1: 24.19
+    delta_vs_next_best_acc: "+1.68 vs VCReg (25.96)"
+    delta_vs_next_best_f1: "+1.59 vs VCReg (22.60)"
+    output_dir: results/exp2_longtail/vit_tiny/imb_50/dcsr_v2/seed_0
+
+  # ── IF=100 (最も不均衡) ──
+  imb_100:
+    <<: *common
+    <<: *dcsr_v2
+    imbalance_factor: 100
+    best_test_acc: 23.84
+    best_test_f1: 19.82
+    delta_vs_next_best_acc: "+1.98 vs DeCov (21.86)"
+    delta_vs_next_best_f1: "+1.81 vs DeCov (18.01)"
+    per_group_accuracy:
+      many_shot: 46.36
+      medium_shot: 19.26
+      few_shot: 4.33
+    output_dir: results/exp2_longtail/vit_tiny/imb_100/dcsr_v2/seed_0
+
+# =============================================================================
+# EXP-3: 汚染ロバスト性 (Corruption Robustness)
+# =============================================================================
+exp3_corruption:
+  description: "CIFAR-100-C, 各corruption typeでのロバスト性を検証"
+  dataset: cifar100-c
+  status: "[TO BE FILLED AFTER EXP-3 COMPLETES]"
+  # best_config: TBD
+  # results: TBD
+
+# =============================================================================
+# 再現コマンド例
+# =============================================================================
+# EXP-1 (10% fraction, DCSR v2):
+#   python train.py \
+#     --dataset cifar100 \
+#     --data_fraction 0.1 \
+#     --model_name vit_tiny_patch16_224 \
+#     --epochs 30 \
+#     --batch_size 128 \
+#     --lr 0.001 \
+#     --weight_decay 0.0001 \
+#     --use_dcsr_v2 \
+#     --dcsr_v2_loss_type normalized_mse \
+#     --dcsr_v2_gamma_shape 0.2 \
+#     --dcsr_v2_gamma_decor 0.1 \
+#     --dcsr_v2_use_dual \
+#     --seed 0 \
+#     --output_dir results/exp1_lowdata/vit_tiny/10pct/dcsr_v2/seed_0
+#
+# EXP-2 (IF=100, DCSR v2):
+#   python train.py \
+#     --dataset cifar100 \
+#     --imbalance_factor 100 \
+#     --model_name vit_tiny_patch16_224 \
+#     --epochs 30 \
+#     --batch_size 128 \
+#     --lr 0.001 \
+#     --weight_decay 0.0001 \
+#     --use_dcsr_v2 \
+#     --dcsr_v2_loss_type normalized_mse \
+#     --dcsr_v2_gamma_shape 0.2 \
+#     --dcsr_v2_gamma_decor 0.1 \
+#     --dcsr_v2_use_dual \
+#     --seed 0 \
+#     --output_dir results/exp2_longtail/vit_tiny/imb_100/dcsr_v2/seed_0
